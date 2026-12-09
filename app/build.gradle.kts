@@ -13,16 +13,29 @@ android {
         applicationId = "com.nq.callptt"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        // CI bumps this every build so each APK installs as an update over the previous one
+        versionCode = 10 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "1.3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // One permanent key: every build is signed the same way, so Android accepts it as an update.
+    // The key file is password-protected; the password lives only in the GitHub secret NQ_KEYSTORE_PASSWORD.
+    val nqKeyPass: String? = System.getenv("NQ_KEYSTORE_PASSWORD")
+    signingConfigs {
+        create("nq") {
+            storeFile = rootProject.file("signing/nq-release.p12")
+            storeType = "PKCS12"
+            storePassword = nqKeyPass
+            keyAlias = "nq"
+            keyPassword = nqKeyPass
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Installable out of the box. For store/production distribution replace with your own keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (nqKeyPass.isNullOrEmpty()) signingConfigs.getByName("debug") else signingConfigs.getByName("nq")
         }
     }
     compileOptions {

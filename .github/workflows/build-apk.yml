@@ -17,7 +17,17 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Check signing secret
+        env:
+          NQ_KEYSTORE_PASSWORD: ${{ secrets.NQ_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$NQ_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the repository secret NQ_KEYSTORE_PASSWORD (Settings > Secrets and variables > Actions). Without it updates can't install over the old app."
+            exit 1
+          fi
       - name: Build
+        env:
+          NQ_KEYSTORE_PASSWORD: ${{ secrets.NQ_KEYSTORE_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk NQCallPTT.apk
