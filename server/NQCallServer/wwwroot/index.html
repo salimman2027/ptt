@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NQ Call — لوحة المسؤول</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--teal:#0F7C7A;--dark:#0A5654;--light:#E7F3F2;--border:#D5E2E1;--text:#1C2B2A;--grey:#6B7B7A;--green:#1E9E5A;--red:#D64545;--amber:#E59A1A;--bg:#F5F9F8}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Cairo,"Microsoft Sans Serif",sans-serif;background:var(--bg);color:var(--text)}
+  header{background:var(--dark);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;margin:0;flex:1}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+  .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .stat{flex:1;min-width:150px;background:var(--light);border-radius:12px;padding:12px}
+  .stat b{display:block;font-size:24px;color:var(--dark)}
+  .stat span{color:var(--grey);font-size:13px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 16px;cursor:pointer;font-family:inherit}
+  .tab.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  input,textarea,select{font-family:inherit;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px;width:100%}
+  label{font-size:13px;color:var(--grey);display:block;margin-bottom:4px}
+  button.btn{font-family:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--teal);color:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+  button.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+  button.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+  button.sm{padding:4px 10px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:var(--teal);color:#fff;font-weight:700;padding:10px 8px;text-align:right}
+  td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:right}
+  td.c,th.c{text-align:center}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+  .on-pill{background:#e3f5ea;color:var(--green)} .off-pill{background:#eef1f1;color:var(--grey)} .dis-pill{background:#fbeaea;color:var(--red)}
+  .yes{color:var(--green);font-weight:700} .no{color:var(--amber);font-weight:700}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .toolbar input{flex:1;min-width:180px;width:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  #login{max-width:380px;margin:80px auto}
+  .err{color:var(--red);font-size:13px;margin-top:6px}
+  .ok{color:var(--green);font-size:13px;margin-top:6px}
+  .scroll{overflow-x:auto}
+  dialog{border:0;border-radius:16px;padding:0;max-width:460px;width:calc(100% - 32px)}
+  dialog::backdrop{background:rgba(10,40,40,.4)}
+  dialog .card{margin:0;border:0}
+  .muted{color:var(--grey);font-size:13px}
+  @media(max-width:640px){th:nth-child(3),td:nth-child(3),th:nth-child(5),td:nth-child(5){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>NQ Call &amp; PTT — لوحة المسؤول</h1>
+  <button class="btn ghost" id="logoutBtn" style="display:none;background:transparent;color:#fff;border-color:#fff">خروج</button>
+</header>
+
+<div id="login" class="card" style="display:none">
+  <h3 style="margin-top:0;color:var(--dark)">دخول المسؤول</h3>
+  <p class="muted">أدخل مفتاح المسؤول (AdminKey) المحدد في ملف appsettings.json</p>
+  <input id="keyInput" type="password" placeholder="مفتاح المسؤول">
+  <div class="err" id="loginErr"></div>
+  <button class="btn" style="margin-top:12px;width:100%" id="loginBtn">دخول</button>
+</div>
+
+<main id="app" style="display:none">
+  <div class="card stats">
+    <div class="stat"><b id="sTotal">0</b><span>الموظفون المسجّلون</span></div>
+    <div class="stat"><b id="sOnline">0</b><span>متصل الآن</span></div>
+    <div class="stat"><b id="sNoPin">0</b><span>بدون رمز دخول</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="emps">الموظفين</button>
+    <button class="tab" data-tab="import">استيراد مجموعة</button>
+    <button class="tab" data-tab="events">سجل الأحداث</button>
+  </div>
+
+  <section class="card" id="tab-emps">
+    <div class="toolbar">
+      <input id="search" placeholder="بحث بالكود أو الاسم أو القسم">
+      <button class="btn" id="addBtn">+ إضافة موظف</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>الكود</th><th>الاسم</th><th>القسم</th><th class="c">الحالة</th><th>الجهاز</th><th class="c">رمز الدخول</th><th class="c">إجراءات</th></tr></thead>
+      <tbody id="empBody"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" id="tab-import" style="display:none">
+    <p class="muted" style="margin-top:0">موظف في كل سطر بالترتيب: <b>الكود، الاسم، القسم، رمز الدخول</b> — القسم والرمز اختياريان. يمكن النسخ مباشرة من Excel.</p>
+    <textarea id="csv" rows="10" placeholder="1001,أحمد محمد,المبيعات,4821&#10;1002,سارة علي,المحاسبة,7390"></textarea>
+    <div style="margin-top:10px"><button class="btn" id="importBtn">استيراد</button></div>
+    <div id="importMsg"></div>
+  </section>
+
+  <section class="card" id="tab-events" style="display:none">
+    <div class="toolbar"><button class="btn ghost" id="evReload">تحديث</button></div>
+    <div class="scroll"><table>
+      <thead><tr><th>الوقت</th><th>الحدث</th><th>من</th><th>إلى</th></tr></thead>
+      <tbody id="evBody"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<dialog id="empDlg">
+  <div class="card">
+    <h3 id="dlgTitle" style="margin-top:0;color:var(--dark)">إضافة موظف</h3>
+    <div class="grid">
+      <div><label>كود الموظف</label><input id="fCode"></div>
+      <div><label>الاسم</label><input id="fName"></div>
+      <div><label>القسم</label><input id="fDept" list="deptList"><datalist id="deptList"></datalist></div>
+      <div><label id="pinLabel">رمز الدخول (4–8 أرقام)</label><input id="fPin" inputmode="numeric" maxlength="8"></div>
+    </div>
+    <label style="margin-top:10px;display:flex;gap:8px;align-items:center;color:var(--text)">
+      <input type="checkbox" id="fActive" style="width:auto" checked> الحساب نشط
+    </label>
+    <div class="err" id="dlgErr"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn" id="dlgSave">حفظ</button>
+      <button class="btn ghost" id="dlgCancel">إلغاء</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const KEY_STORE = "nqcall_admin_key";
+let adminKey = "", employees = [], editing = null;
+const names = {};
+const evLabels = {INVITE:"اتصال",ACCEPT:"رد",REJECT:"رفض",BUSY:"مشغول",END:"إنهاء",PTT_START:"لاسلكي",NOTIFY:"تنبيه"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function getStored(){ try { return sessionStorage.getItem(KEY_STORE) || ""; } catch(e){ return ""; } }
+function setStored(v){ try { v ? sessionStorage.setItem(KEY_STORE, v) : sessionStorage.removeItem(KEY_STORE); } catch(e){} }
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {...opts, headers: {"Content-Type":"application/json","X-Admin-Key":adminKey}});
+  if (res.status === 401) { logout("مفتاح المسؤول غير صحيح أو لم يتم تغييره في الإعدادات"); throw new Error("unauthorized"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("خطأ " + res.status));
+  return data;
+}
+const fail = e => { if (e.message !== "unauthorized") alert(e.message); };
+
+function show(on){
+  $("login").style.display = on ? "none" : "block";
+  $("app").style.display = on ? "block" : "none";
+  $("logoutBtn").style.display = on ? "inline-block" : "none";
+}
+function logout(msg){ adminKey = ""; setStored(""); show(false); $("loginErr").textContent = msg || ""; }
+
+async function loadEmployees(){
+  const d = await api("/api/admin/employees");
+  employees = d.employees;
+  employees.forEach(e => names[e.code] = e.name);
+  $("sTotal").textContent = employees.length;
+  $("sOnline").textContent = employees.filter(e => e.online).length;
+  $("sNoPin").textContent = employees.filter(e => !e.hasPin).length;
+  $("deptList").innerHTML = [...new Set(employees.map(e => e.dept).filter(Boolean))].map(d => `<option value="${esc(d)}">`).join("");
+  renderEmployees();
+}
+
+function renderEmployees(){
+  const q = $("search").value.trim().toLowerCase();
+  const rows = employees
+    .filter(e => !q || [e.code, e.name, e.dept].some(v => String(v).toLowerCase().includes(q)))
+    .sort((a,b) => (b.online - a.online) || a.name.localeCompare(b.name, "ar"))
+    .map(e => {
+      const status = !e.active ? '<span class="pill dis-pill">موقوف</span>'
+        : e.online ? '<span class="pill on-pill">متصل</span>' : '<span class="pill off-pill">غير متصل</span>';
+      return `<tr>
+      <td>${esc(e.code)}</td><td>${esc(e.name)}</td><td>${esc(e.dept) || "—"}</td>
+      <td class="c">${status}</td><td>${esc(e.device) || "—"}</td>
+      <td class="c">${e.hasPin ? '<span class="yes">معيّن</span>' : '<span class="no">غير معيّن</span>'}</td>
+      <td class="c"><div class="actions">
+        <button class="btn ghost sm" data-edit="${esc(e.code)}">تعديل</button>
+        <button class="btn danger sm" data-del="${esc(e.code)}">حذف</button>
+      </div></td></tr>`;
+    }).join("");
+  $("empBody").innerHTML = rows || '<tr><td colspan="7" class="c">لا يوجد موظفون — اضغط «إضافة موظف» أو استخدم الاستيراد</td></tr>';
+}
+
+function openDialog(emp){
+  editing = emp;
+  $("dlgTitle").textContent = emp ? "تعديل موظف" : "إضافة موظف";
+  $("fCode").value = emp?.code || ""; $("fCode").disabled = !!emp;
+  $("fName").value = emp?.name || "";
+  $("fDept").value = emp?.dept || "";
+  $("fPin").value = "";
+  $("pinLabel").textContent = emp ? "رمز دخول جديد (اتركه فارغاً لعدم التغيير)" : "رمز الدخول (4–8 أرقام)";
+  $("fActive").checked = emp ? emp.active : true;
+  $("dlgErr").textContent = "";
+  $("empDlg").showModal();
+}
+
+$("dlgSave").addEventListener("click", async () => {
+  const body = { code: $("fCode").value.trim(), name: $("fName").value.trim(), department: $("fDept").value.trim(),
+                 pin: $("fPin").value.trim() || null, active: $("fActive").checked };
+  if (!editing && !body.pin) { $("dlgErr").textContent = "رمز الدخول مطلوب للموظف الجديد"; return; }
+  try { await api("/api/admin/employees", {method:"POST", body: JSON.stringify(body)}); $("empDlg").close(); await loadEmployees(); }
+  catch(e){ if (e.message !== "unauthorized") $("dlgErr").textContent = e.message; }
+});
+$("dlgCancel").addEventListener("click", () => $("empDlg").close());
+$("addBtn").addEventListener("click", () => openDialog(null));
+
+$("empBody").addEventListener("click", async ev => {
+  const editCode = ev.target.dataset.edit, delCode = ev.target.dataset.del;
+  if (editCode) openDialog(employees.find(e => e.code === editCode));
+  if (delCode) {
+    if (!confirm(`حذف الموظف ${names[delCode] || delCode}؟`)) return;
+    try { await api("/api/admin/employees/" + encodeURIComponent(delCode), {method:"DELETE"}); await loadEmployees(); } catch(e){ fail(e); }
+  }
+});
+
+$("importBtn").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/admin/employees/import", {method:"POST", body: JSON.stringify({csv: $("csv").value})});
+    $("importMsg").innerHTML = `<div class="ok">تم استيراد ${r.added} موظف</div>` +
+      r.errors.map(x => `<div class="err">${esc(x)}</div>`).join("");
+    if (r.added) $("csv").value = "";
+    await loadEmployees();
+  } catch(e){ fail(e); }
+});
+
+async function loadEvents(){
+  const list = await api("/api/admin/events?top=300");
+  $("evBody").innerHTML = list.map(e => `<tr>
+    <td>${esc(new Date(e.at).toLocaleString("ar-EG"))}</td>
+    <td>${esc(evLabels[e.type] || e.type)}</td>
+    <td>${esc(names[e.from] || e.from)}</td>
+    <td>${esc(names[e.to] || e.to)}</td></tr>`).join("") || '<tr><td colspan="4" class="c">لا توجد أحداث</td></tr>';
+}
+
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  ["emps","import","events"].forEach(n => $("tab-" + n).style.display = t.dataset.tab === n ? "block" : "none");
+  if (t.dataset.tab === "events") loadEvents().catch(() => {});
+}));
+
+$("search").addEventListener("input", renderEmployees);
+$("evReload").addEventListener("click", () => loadEvents().catch(() => {}));
+$("logoutBtn").addEventListener("click", () => logout());
+
+async function login(key){
+  adminKey = key;
+  try { await loadEmployees(); setStored(key); show(true); }
+  catch(e){ if (e.message !== "unauthorized") { show(false); $("loginErr").textContent = e.message; } }
+}
+$("loginBtn").addEventListener("click", () => login($("keyInput").value.trim()));
+$("keyInput").addEventListener("keydown", e => { if (e.key === "Enter") login(e.target.value.trim()); });
+setInterval(() => { if (adminKey && !$("empDlg").open) loadEmployees().catch(() => {}); }, 15000);
+
+const saved = getStored();
+if (saved) login(saved); else show(false);
+</script>
+</body>
+</html>
