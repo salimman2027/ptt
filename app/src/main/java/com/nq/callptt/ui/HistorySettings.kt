@@ -85,6 +85,8 @@ private fun dirUi(d: String): DirUi = when (runCatching { CallDirection.valueOf(
 @Composable
 fun HistoryTab(vm: MainViewModel) {
     val logs by vm.history.collectAsStateWithLifecycle()
+    val vms by vm.voicemails.collectAsStateWithLifecycle()
+    val playingVm by vm.voicemailPlaying.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
@@ -97,6 +99,7 @@ fun HistoryTab(vm: MainViewModel) {
                 }
             }
         }
+        voicemailSection(vms, playingVm, vm)
         if (logs.isEmpty()) item {
             Text("لا يوجد سجل بعد", color = NQColors.Grey, modifier = Modifier.padding(24.dp))
         }

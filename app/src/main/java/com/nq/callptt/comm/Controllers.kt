@@ -104,7 +104,10 @@ class CallController(private val e: CommEngine) {
                 MsgType.REJECT, MsgType.BUSY -> if (cur is CallState.Outgoing && cur.callId == cid) {
                     val busy = m.type == MsgType.BUSY
                     val note = m.text?.takeIf { it.isNotBlank() }
-                    if (busy && note != null) {
+                    if (busy && m.channel == VM_SUPPORTED) {
+                        // They are on another call: offer to leave a voice message
+                        e.voicemail.offer(from)
+                    } else if (busy && note != null) {
                         // Auto text from the other side ("غير متاح") — show it as a message, not just a toast.
                         Notifications.showAlert(e.context, cur.peer.name, note)
                         e.tones.alert()
@@ -144,10 +147,11 @@ class CallController(private val e: CommEngine) {
      * "غير متاح" text so the caller sees it as a message, and tell this user who tried to reach them.
      */
     private fun replyUnavailable(from: Peer, cid: String) {
-        e.sendTo(from, MsgType.BUSY, callId = cid, text = UNAVAILABLE_TEXT)
+        // channel = "VM" tells the caller it can leave a voice message
+        e.sendTo(from, MsgType.BUSY, callId = cid, channel = VM_SUPPORTED, text = UNAVAILABLE_TEXT)
         if (unavailableReplied.add(cid)) {
             if (unavailableReplied.size > 50) unavailableReplied.remove(unavailableReplied.first())
-            Notifications.showAlert(e.context, from.name, "حاول الاتصال بك أثناء مكالمتك — تم إرسال \"$UNAVAILABLE_TEXT\" تلقائياً")
+            Notifications.showAlert(e.context, from.name, "حاول الاتصال بك أثناء مكالمتك — يقدر يسيبلك رسالة صوتية")
             e.logCall(from, CallDirection.MISSED, now(), 0)
         }
     }
@@ -287,6 +291,7 @@ class CallController(private val e: CommEngine) {
         const val RING_TIMEOUT_MS = 32_000L
         const val MEDIA_TIMEOUT_MS = 15_000L
         const val UNAVAILABLE_TEXT = "غير متاح حالياً — في مكالمة أخرى"
+        const val VM_SUPPORTED = "VM"
     }
 }
 

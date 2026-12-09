@@ -79,6 +79,7 @@ class CommEngine(
     val calls = CallController(this)
     val ptt = PttController(this)
     val selfTest = SelfTest(this)
+    val voicemail = VoicemailManager(this)
     val server = ServerLink(this)
     val serverConfig: Flow<ServerConfigEntity?> = db.serverConfigDao().observe()
 
@@ -198,6 +199,7 @@ class CommEngine(
     fun onAudioPacket(p: AudioPacket.Parsed) {
         calls.onAudio(p)
         ptt.onAudio(p)
+        voicemail.onAudio(p)
     }
 
     fun sendAlert(peer: Peer, text: String) {
@@ -244,6 +246,7 @@ class CommEngine(
             }
             MsgType.INVITE, MsgType.ACCEPT, MsgType.REJECT, MsgType.BUSY, MsgType.END -> calls.onMessage(m, peer)
             MsgType.PTT_START, MsgType.PTT_END -> ptt.onMessage(m, peer)
+            MsgType.VM_START, MsgType.VM_END -> m.callId?.let { voicemail.onMessage(m.type, it, peer, m.text) }
         }
     }
 

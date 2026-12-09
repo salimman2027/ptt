@@ -98,6 +98,7 @@ fun AppRoot(vm: MainViewModel) {
         ProfileLoad.Missing -> OnboardingScreen(vm)
         is ProfileLoad.Ready -> {
             if (call !is CallState.Idle) CallScreen(call, vm) else MainScaffold(vm)
+            VoicemailOfferDialog(vm)
         }
     }
 }

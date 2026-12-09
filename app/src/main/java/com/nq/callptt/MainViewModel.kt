@@ -116,6 +116,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun removeManualPeer(ip: String) = engine.removeManualPeer(ip)
     fun clearHistory() { viewModelScope.launch { db.callLogDao().clear() } }
 
+    // ---- voice messages
+    val voicemails: StateFlow<List<com.nq.callptt.comm.Voicemail>> = engine.voicemail.list
+    val voicemailSend: StateFlow<com.nq.callptt.comm.VoicemailSend?> = engine.voicemail.send
+    val voicemailPlaying: StateFlow<String?> = engine.voicemail.playing
+    fun vmRecordStart(): Boolean = engine.voicemail.startRecording()
+    fun vmRecordStop() = engine.voicemail.stopAndSend()
+    fun vmDismiss() = engine.voicemail.dismissOffer()
+    fun vmCancel() = engine.voicemail.cancelRecording()
+    fun vmPlay(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.play(v)
+    fun vmStop() = engine.voicemail.stopPlayback()
+    fun vmDelete(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.delete(v)
+
     // ---- self test (works with nobody else online)
     val selfTest: StateFlow<SelfTestState> = engine.selfTest.state
     fun testRecordStart(): Boolean = engine.selfTest.startRecording()

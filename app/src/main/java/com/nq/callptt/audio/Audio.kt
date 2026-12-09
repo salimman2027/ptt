@@ -47,6 +47,7 @@ object AudioPacket {
     private const val MAGIC: Byte = 0x4E
     const val KIND_CALL = 1
     const val KIND_PTT = 2
+    const val KIND_VM = 3
     private const val HEADER = 10
 
     class Parsed(val kind: Int, val stream: Int, val seq: Int, val pcm: ByteArray)

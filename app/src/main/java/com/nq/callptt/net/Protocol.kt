@@ -22,6 +22,8 @@ object MsgType {
     const val PTT_START = "PTT_START"
     const val PTT_END = "PTT_END"
     const val NOTIFY = "NOTIFY"
+    const val VM_START = "VM_START"
+    const val VM_END = "VM_END"
 }
 
 data class ControlMessage(
