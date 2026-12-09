@@ -134,6 +134,7 @@ class AudioPlayer(private val buffer: JitterBuffer, private val forCall: Boolean
 
     private fun loop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        if (!forCall) RadioFx.reset()
         val minBuf = AudioTrack.getMinBufferSize(
             AudioConfig.SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
@@ -163,7 +164,7 @@ class AudioPlayer(private val buffer: JitterBuffer, private val forCall: Boolean
         try {
             track.play()
             while (running) {
-                val f = buffer.take()
+                val f = buffer.take()?.let { RadioFx.process(it, forCall) }
                 if (f != null) {
                     track.write(f, 0, f.size); last = f; lostRun = 0
                 } else {
@@ -356,8 +357,11 @@ class Tones(private val context: Context) {
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
 
-    fun pttStart() { beeper?.startTone(ToneGenerator.TONE_PROP_BEEP, 90) }
-    fun pttEnd() { beeper?.startTone(ToneGenerator.TONE_PROP_BEEP2, 120) }
+    // Police-radio tones (see RadioFx)
+    fun pttStart() = RadioFx.talkPermit()
+    fun pttEnd() = Unit
+    fun rxStart() = RadioFx.squelchOpen()
+    fun rxEnd() = RadioFx.rxEnd()
     fun alert() {
         beeper?.startTone(ToneGenerator.TONE_PROP_ACK, 300)
         vibrator?.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))

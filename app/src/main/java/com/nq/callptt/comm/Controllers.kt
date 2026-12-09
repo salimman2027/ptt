@@ -447,7 +447,7 @@ class PttController(private val e: CommEngine) {
         rxCid = cid
         rxStream = cid.hashCode()
         rxLast = now()
-        e.tones.pttStart()
+        e.tones.rxStart()
         player = AudioPlayer(jb, forCall = false).also { it.start() }
         _state.value = _state.value.copy(rxPeer = peer, rxChannel = channel, rxStartedAt = now())
         rxWatch = e.scope.launch {
@@ -469,7 +469,7 @@ class PttController(private val e: CommEngine) {
         rxStream = 0
         player?.stop(); player = null
         jitter = null
-        e.tones.pttEnd()
+        e.tones.rxEnd()
         s.rxPeer?.let {
             e.logCall(it, CallDirection.PTT_IN, s.rxStartedAt, ((now() - s.rxStartedAt) / 1000).toInt())
         }
