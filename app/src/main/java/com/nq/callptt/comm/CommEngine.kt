@@ -124,7 +124,7 @@ class CommEngine(
                 jobs += scope.launch { while (isActive) { delay(2000); peers.sweep(PEER_TIMEOUT_MS) } }
                 _connection.update { it.copy(running = true, ip = NetUtils.localIpv4(), wifi = isOnWifi()) }
                 control.broadcast(baseMsg(MsgType.HELLO, reply = true))
-                server.start(db.serverConfigDao().get())
+                server.start(db.serverConfigDao().get() ?: defaultServerConfig(p).also { db.serverConfigDao().upsert(it) })
             }
         }
     }
@@ -248,6 +248,14 @@ class CommEngine(
     }
 
     // ---------------------------------------------------------------- internet mode
+
+    /** First run: the company server is filled in and switched on. Everything stays editable in Settings. */
+    private fun defaultServerConfig(p: ProfileEntity) = ServerConfigEntity(
+        url = DEFAULT_SERVER_URL,
+        employeeCode = p.code.ifBlank { DEFAULT_SERVER_CODE },
+        pin = DEFAULT_SERVER_PIN,
+        enabled = true
+    )
 
     fun saveServerConfig(cfg: ServerConfigEntity) {
         scope.launch {
@@ -377,5 +385,8 @@ class CommEngine(
         private const val TAG = "NQEngine"
         const val BEACON_MS = 3000L
         const val PEER_TIMEOUT_MS = 10_000L
+        const val DEFAULT_SERVER_URL = "https://nqcallptt.premiumasp.net"
+        const val DEFAULT_SERVER_CODE = "1"
+        const val DEFAULT_SERVER_PIN = "123456"
     }
 }

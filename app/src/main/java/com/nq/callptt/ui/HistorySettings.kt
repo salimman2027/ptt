@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nq.callptt.MainViewModel
 import com.nq.callptt.ProfileLoad
+import com.nq.callptt.comm.CommEngine
 import com.nq.callptt.comm.ServerStatus
 import com.nq.callptt.data.CallDirection
 import com.nq.callptt.data.CallLogEntity
@@ -180,9 +181,9 @@ fun SettingsTab(vm: MainViewModel) {
         item {
             ServerCard(
                 status = serverStatus,
-                savedUrl = serverCfg?.url ?: "",
-                savedCode = serverCfg?.employeeCode ?: profile?.code ?: "",
-                savedPin = serverCfg?.pin ?: "",
+                savedUrl = serverCfg?.url ?: CommEngine.DEFAULT_SERVER_URL,
+                savedCode = serverCfg?.employeeCode ?: profile?.code?.ifBlank { null } ?: CommEngine.DEFAULT_SERVER_CODE,
+                savedPin = serverCfg?.pin ?: CommEngine.DEFAULT_SERVER_PIN,
                 enabled = serverCfg?.enabled ?: false,
                 onSave = vm::saveServerConfig
             )
