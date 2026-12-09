@@ -164,6 +164,8 @@ fun SettingsTab(vm: MainViewModel) {
                 OutlinedButton(onClick = { withAdmin { editProfile = true } }) { Text("تعديل البيانات") }
             }
         }
+        item { SelfTestCard(vm, conn, serverStatus) }
+        item { TonesCard(vm) }
         item {
             SettingsCard("حالة الاتصال") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -365,7 +367,7 @@ private fun ServerCard(
 }
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
+internal fun SettingsCard(title: String, content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             SectionTitle(title)

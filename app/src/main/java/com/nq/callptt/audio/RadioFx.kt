@@ -96,10 +96,10 @@ object RadioFx {
 
     // ------------------------------------------------------------- tone synthesis
 
-    private fun clip(d: Double): Short = d.coerceIn(-32768.0, 32767.0).toInt().toShort()
-    private fun at(ms: Int) = ms * SR / 1000
+    internal fun clip(d: Double): Short = d.coerceIn(-32768.0, 32767.0).toInt().toShort()
+    internal fun at(ms: Int) = ms * SR / 1000
 
-    private fun tone(buf: ShortArray, start: Int, ms: Int, freq: Double, amp: Double) {
+    internal fun tone(buf: ShortArray, start: Int, ms: Int, freq: Double, amp: Double) {
         val len = at(ms)
         for (i in 0 until len) {
             val idx = start + i
@@ -113,7 +113,7 @@ object RadioFx {
         }
     }
 
-    private fun noise(buf: ShortArray, start: Int, ms: Int, amp: Double, decay: Boolean) {
+    internal fun noise(buf: ShortArray, start: Int, ms: Int, amp: Double, decay: Boolean) {
         val len = at(ms)
         var lp = 0.0; var prevLp = 0.0; var hp = 0.0
         for (i in 0 until len) {
@@ -130,7 +130,7 @@ object RadioFx {
     }
 
     /** MDC-1200-like FSK burst (1200/1800 Hz, 1200 baud). */
-    private fun mdc(buf: ShortArray, start: Int, ms: Int, amp: Double, seed: Long) {
+    internal fun mdc(buf: ShortArray, start: Int, ms: Int, amp: Double, seed: Long) {
         val r = Random(seed)
         val len = at(ms)
         val spb = SR / 1200.0
@@ -152,7 +152,7 @@ object RadioFx {
     }
 
     @Suppress("DEPRECATION")
-    private fun play(pcm: ShortArray) {
+    internal fun play(pcm: ShortArray) {
         Thread({
             var track: AudioTrack? = null
             try {

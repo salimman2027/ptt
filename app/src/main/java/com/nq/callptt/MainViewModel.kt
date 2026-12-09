@@ -7,7 +7,9 @@ import com.nq.callptt.comm.CallState
 import com.nq.callptt.comm.ConnectionState
 import com.nq.callptt.comm.PttChannel
 import com.nq.callptt.comm.PttState
+import com.nq.callptt.comm.SelfTestState
 import com.nq.callptt.comm.ServerStatus
+import com.nq.callptt.audio.ToneSettings
 import com.nq.callptt.data.ServerConfigEntity
 import com.nq.callptt.data.CallLogEntity
 import com.nq.callptt.data.ManualPeerEntity
@@ -113,4 +115,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun addManualPeer(ip: String): Boolean = engine.addManualPeer(ip)
     fun removeManualPeer(ip: String) = engine.removeManualPeer(ip)
     fun clearHistory() { viewModelScope.launch { db.callLogDao().clear() } }
+
+    // ---- self test (works with nobody else online)
+    val selfTest: StateFlow<SelfTestState> = engine.selfTest.state
+    fun testRecordStart(): Boolean = engine.selfTest.startRecording()
+    fun testRecordStop() = engine.selfTest.stopAndPlay()
+    fun testCancel() = engine.selfTest.cancel()
+    fun testUnavailable() = engine.selfTest.previewUnavailable()
+    val myIp: String? get() = engine.connection.value.ip
+    val onlineCount: Int get() = engine.peers.peers.value.count { it.online }
+
+    // ---- tones
+    private val toneSettings get() = engine.tones.settings
+    val ringChoice = MutableStateFlow(toneSettings.ring)
+    val pttChoice = MutableStateFlow(toneSettings.ptt)
+    val alertChoice = MutableStateFlow(toneSettings.alert)
+    val customRingName = MutableStateFlow(toneSettings.customRingName)
+
+    fun setRing(id: String) { toneSettings.ring = id; ringChoice.value = id; engine.tones.previewRing(id) }
+    fun setCustomRing(uri: String, name: String) {
+        toneSettings.customRingUri = uri; toneSettings.customRingName = name
+        customRingName.value = name
+        setRing(ToneSettings.RING_CUSTOM)
+    }
+    fun setPttTone(id: String) { toneSettings.ptt = id; pttChoice.value = id; engine.tones.previewPtt(id) }
+    fun setAlertTone(id: String) { toneSettings.alert = id; alertChoice.value = id; engine.tones.previewAlert(id) }
+    fun previewRing() = engine.tones.previewRing(toneSettings.ring)
+    fun stopTonePreview() = engine.tones.stopPreview()
+    fun testRadioTones() {
+        viewModelScope.launch {
+            engine.tones.pttStart(); kotlinx.coroutines.delay(700)
+            engine.tones.rxStart(); kotlinx.coroutines.delay(900)
+            engine.tones.rxEnd()
+        }
+    }
 }

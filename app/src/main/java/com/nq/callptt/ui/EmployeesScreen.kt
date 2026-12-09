@@ -108,8 +108,9 @@ fun EmployeesTab(vm: MainViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                item { DeptChip("الكل", dept == null) { vm.deptFilter.value = null } }
-                items(depts) { d -> DeptChip(d, dept == d) { vm.deptFilter.value = d } }
+                // One groups row: filters the list AND sets the walkie-talkie channel
+                item { DeptChip("الكل", dept == null) { vm.deptFilter.value = null; vm.setPttChannel(PttChannel.All) } }
+                items(depts) { d -> DeptChip(d, dept == d) { vm.deptFilter.value = d; vm.setPttChannel(PttChannel.Department(d)) } }
             }
             StatusStrip(profile, conn, serverStatus, all.count { it.online }, all.size)
         }
@@ -121,7 +122,7 @@ fun EmployeesTab(vm: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Hide the PTT panel while searching so results come first
-            if (search.isBlank()) item { PttPanel(ptt, depts, now, vm) }
+            if (search.isBlank()) item { PttPanel(ptt, dept, now, vm) }
             if (filtered.isEmpty()) {
                 item { EmptyPeers(conn, searching = search.isNotBlank()) }
             }
@@ -205,7 +206,7 @@ private fun NetTag(text: String, c: Color) {
 
 /** Compact walkie-talkie bar: round button on one side, channel + status on the other. */
 @Composable
-private fun PttPanel(ptt: PttState, depts: List<String>, now: Long, vm: MainViewModel) {
+private fun PttPanel(ptt: PttState, dept: String?, now: Long, vm: MainViewModel) {
     val haptics = LocalHapticFeedback.current
     val press by rememberUpdatedState(vm::pttPress)
     val release by rememberUpdatedState(vm::pttRelease)
@@ -250,14 +251,15 @@ private fun PttPanel(ptt: PttState, depts: List<String>, now: Long, vm: MainView
                     status, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
                     color = when { ptt.transmitting -> NQColors.Red; rx != null -> NQColors.Amber; else -> NQColors.DarkTeal }
                 )
-                Spacer(Modifier.height(4.dp))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item { DeptChip("الكل", ptt.channel == PttChannel.All) { vm.setPttChannel(PttChannel.All) } }
-                    items(depts) { d ->
-                        DeptChip(d, (ptt.channel as? PttChannel.Department)?.name == d) { vm.setPttChannel(PttChannel.Department(d)) }
-                    }
-                    val ch = ptt.channel
-                    if (ch is PttChannel.Person) item { DeptChip(ch.peer.name, true) {} }
+                val ch = ptt.channel
+                if (ch is PttChannel.Person && !ptt.transmitting) {
+                    // Talking to one person (picked from their row) — one tap returns to the group above
+                    Spacer(Modifier.height(2.dp))
+                    TextButton(
+                        onClick = { vm.setPttChannel(dept?.let { PttChannel.Department(it) } ?: PttChannel.All) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier.height(28.dp)
+                    ) { Text("رجوع إلى ${dept ?: "الكل"}", fontSize = 12.sp) }
                 }
             }
         }

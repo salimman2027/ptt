@@ -21,6 +21,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,11 +103,23 @@ fun ProfileFields(
 
 @Composable
 fun PinField(value: String, onChange: (String) -> Unit, label: String) {
+    var visible by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     OutlinedTextField(
         value, { v -> onChange(v.filter { it.isDigit() }.take(8)) },
         label = { Text(label) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        visualTransformation = if (visible) androidx.compose.ui.text.input.VisualTransformation.None
+            else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        trailingIcon = {
+            androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+                androidx.compose.material3.Icon(
+                    if (visible) androidx.compose.material.icons.Icons.Filled.VisibilityOff
+                    else androidx.compose.material.icons.Icons.Filled.Visibility,
+                    contentDescription = if (visible) "إخفاء الرمز" else "إظهار الرمز",
+                    tint = NQColors.Teal
+                )
+            }
+        },
         modifier = Modifier.fillMaxWidth()
     )
 }

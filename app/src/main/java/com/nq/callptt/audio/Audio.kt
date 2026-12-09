@@ -348,7 +348,6 @@ class AudioRouter(context: Context) {
 class Tones(private val context: Context) {
     private val beeper = try { ToneGenerator(AudioManager.STREAM_MUSIC, 70) } catch (_: Exception) { null }
     private val callTone = try { ToneGenerator(AudioManager.STREAM_VOICE_CALL, 80) } catch (_: Exception) { null }
-    private var ringtone: Ringtone? = null
 
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
         context.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -357,33 +356,55 @@ class Tones(private val context: Context) {
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
 
-    // Police-radio tones (see RadioFx)
-    fun pttStart() = RadioFx.talkPermit()
-    fun pttEnd() = Unit
-    fun rxStart() = RadioFx.squelchOpen()
-    fun rxEnd() = RadioFx.rxEnd()
+    val settings = ToneSettings(context)
+    private val ring = RingPlayer(context, settings)
+
+    // Walkie-talkie tones — style chosen in Settings (police radio / simple beep / silent)
+    fun pttStart() = when (settings.ptt) {
+        ToneSettings.PTT_POLICE -> RadioFx.talkPermit()
+        ToneSettings.PTT_BEEP -> RadioFx.play(ToneSynth.simpleBeep(high = true))
+        else -> Unit
+    }
+    fun pttEnd() = when (settings.ptt) {
+        ToneSettings.PTT_BEEP -> RadioFx.play(ToneSynth.simpleBeep(high = false))
+        else -> Unit
+    }
+    fun rxStart() = when (settings.ptt) {
+        ToneSettings.PTT_POLICE -> RadioFx.squelchOpen()
+        ToneSettings.PTT_BEEP -> RadioFx.play(ToneSynth.simpleBeep(high = true))
+        else -> Unit
+    }
+    fun rxEnd() = when (settings.ptt) {
+        ToneSettings.PTT_POLICE -> RadioFx.rxEnd()
+        ToneSettings.PTT_BEEP -> RadioFx.play(ToneSynth.simpleBeep(high = false))
+        else -> Unit
+    }
+
     fun alert() {
-        beeper?.startTone(ToneGenerator.TONE_PROP_ACK, 300)
+        RadioFx.play(ToneSynth.alert(settings.alert))
         vibrator?.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    /** Settings previews. */
+    fun previewRing(id: String) = ring.start(id, previewMs = 4000)
+    fun stopPreview() = ring.stop()
+    fun previewAlert(id: String) = RadioFx.play(ToneSynth.alert(id))
+    fun previewPtt(id: String) = when (id) {
+        ToneSettings.PTT_POLICE -> RadioFx.talkPermit()
+        ToneSettings.PTT_BEEP -> RadioFx.play(ToneSynth.simpleBeep(high = true))
+        else -> Unit
     }
 
     fun startRingback() { callTone?.startTone(ToneGenerator.TONE_SUP_RINGTONE) }
     fun stopRingback() { callTone?.stopTone() }
 
     fun startRinging() {
-        try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
-                if (Build.VERSION.SDK_INT >= 28) isLooping = true
-                play()
-            }
-        } catch (_: Exception) {}
+        ring.start()
         vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 800), 0))
     }
 
     fun stopRinging() {
-        try { ringtone?.stop() } catch (_: Exception) {}
-        ringtone = null
+        ring.stop()
         vibrator?.cancel()
     }
 }

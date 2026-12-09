@@ -78,6 +78,7 @@ class CommEngine(
 
     val calls = CallController(this)
     val ptt = PttController(this)
+    val selfTest = SelfTest(this)
     val server = ServerLink(this)
     val serverConfig: Flow<ServerConfigEntity?> = db.serverConfigDao().observe()
 
