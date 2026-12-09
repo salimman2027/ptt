@@ -37,11 +37,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -88,22 +92,50 @@ fun HistoryTab(vm: MainViewModel) {
     val vms by vm.voicemails.collectAsStateWithLifecycle()
     val playingVm by vm.voicemailPlaying.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    val unread = vms.count { !it.heard }
+    var page by rememberSaveable { mutableIntStateOf(if (unread > 0) 1 else 0) }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("سجل المكالمات واللاسلكي")
-                Spacer(Modifier.weight(1f))
-                if (logs.isNotEmpty()) IconButton(onClick = { confirmClear = true }) {
-                    Icon(Icons.Filled.DeleteSweep, "مسح السجل", tint = NQColors.Red)
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = page, containerColor = Color.White, contentColor = NQColors.DarkTeal) {
+            Tab(page == 0, { page = 0 }, text = { Text("المكالمات واللاسلكي") })
+            Tab(page == 1, { page = 1 }, text = {
+                Text(if (unread > 0) "الرسائل الصوتية ($unread)" else "الرسائل الصوتية",
+                    color = if (unread > 0) NQColors.Red else Color.Unspecified)
+            })
+        }
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+            if (page == 1) {
+                voicemailSection(vms, playingVm, vm)
+                if (vms.isEmpty()) item {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("مفيش رسايل صوتية لسه", fontWeight = FontWeight.Bold, color = NQColors.TextDark)
+                        Text(
+                            "لما حد يتصل بيك وانت في مكالمة، يقدر يسيبلك رسالة وهتظهر هنا.",
+                            color = NQColors.Grey, fontSize = 12.sp
+                        )
+                    }
                 }
+                item {
+                    OutlinedButton(onClick = vm::vmSelfTest, modifier = Modifier.fillMaxWidth()) {
+                        Text("سجّل رسالة تجريبية لنفسك")
+                    }
+                }
+            } else {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle("سجل المكالمات واللاسلكي")
+                        Spacer(Modifier.weight(1f))
+                        if (logs.isNotEmpty()) IconButton(onClick = { confirmClear = true }) {
+                            Icon(Icons.Filled.DeleteSweep, "مسح السجل", tint = NQColors.Red)
+                        }
+                    }
+                }
+                if (logs.isEmpty()) item {
+                    Text("لا يوجد سجل بعد", color = NQColors.Grey, modifier = Modifier.padding(24.dp))
+                }
+                items(logs, key = { it.id }) { HistoryRow(it, onCall = { vm.callById(it.peerDeviceId) }) }
             }
         }
-        voicemailSection(vms, playingVm, vm)
-        if (logs.isEmpty()) item {
-            Text("لا يوجد سجل بعد", color = NQColors.Grey, modifier = Modifier.padding(24.dp))
-        }
-        items(logs, key = { it.id }) { HistoryRow(it, onCall = { vm.callById(it.peerDeviceId) }) }
     }
 
     if (confirmClear) {

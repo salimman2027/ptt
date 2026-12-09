@@ -120,7 +120,12 @@ private fun MainScaffold(vm: MainViewModel) {
         bottomBar = {
             NavigationBar(containerColor = Color.White) {
                 NavigationBarItem(tab == 0, { tab = 0 }, { Icon(Icons.Filled.Groups, null) }, label = { Text("الموظفين") })
-                NavigationBarItem(tab == 1, { tab = 1 }, { Icon(Icons.Filled.History, null) }, label = { Text("السجل") })
+                val unreadVm = vm.voicemails.collectAsStateWithLifecycle().value.count { !it.heard }
+                NavigationBarItem(tab == 1, { tab = 1 }, {
+                    androidx.compose.material3.BadgedBox(badge = {
+                        if (unreadVm > 0) androidx.compose.material3.Badge { Text("$unreadVm") }
+                    }) { Icon(Icons.Filled.History, null) }
+                }, label = { Text("السجل") })
                 NavigationBarItem(tab == 2, { tab = 2 }, { Icon(Icons.Filled.Settings, null) }, label = { Text("الإعدادات") })
             }
         }

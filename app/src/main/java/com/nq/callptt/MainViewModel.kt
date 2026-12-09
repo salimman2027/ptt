@@ -123,6 +123,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun vmRecordStart(): Boolean = engine.voicemail.startRecording()
     fun vmRecordStop() = engine.voicemail.stopAndSend()
     fun vmDismiss() = engine.voicemail.dismissOffer()
+    fun vmSelfTest() = engine.voicemail.offerSelfTest()
     fun vmCancel() = engine.voicemail.cancelRecording()
     fun vmPlay(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.play(v)
     fun vmStop() = engine.voicemail.stopPlayback()

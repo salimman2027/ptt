@@ -59,11 +59,12 @@ fun VoicemailOfferDialog(vm: MainViewModel) {
 
     AlertDialog(
         onDismissRequest = { if (!s.recording) vm.vmDismiss() },
-        title = { Text("${s.peer.name} في مكالمة تانية", fontWeight = FontWeight.Bold) },
+        title = { Text(if (s.toSelf) "رسالة صوتية تجريبية" else "${s.peer.name} في مكالمة تانية", fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "سيب له رسالة صوتية وهتوصله يسمعها بعد ما يخلص.",
+                    if (s.toSelf) "سجّل رسالة لنفسك عشان تتأكد إن التسجيل والحفظ والتشغيل شغالين."
+                    else "سيب له رسالة صوتية وهتوصله يسمعها بعد ما يخلص.",
                     textAlign = TextAlign.Center, color = NQColors.Grey, fontSize = 13.sp
                 )
                 Spacer(Modifier.height(16.dp))

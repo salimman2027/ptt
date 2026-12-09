@@ -34,7 +34,7 @@ data class Voicemail(
 )
 
 /** Caller side: the person we tried is busy, so we can leave them a message. */
-data class VoicemailSend(val peer: Peer, val recording: Boolean = false, val startedAt: Long = 0)
+data class VoicemailSend(val peer: Peer, val recording: Boolean = false, val startedAt: Long = 0, val toSelf: Boolean = false)
 
 /**
  * Voice messages ("سيب رسالة"): when someone calls you while you're on another call, they record a
@@ -64,6 +64,16 @@ class VoicemailManager(private val e: CommEngine) {
     /** Called when the person we called answered BUSY and supports voice messages. */
     fun offer(peer: Peer) { _send.value = VoicemailSend(peer) }
 
+    /** Test with nobody online: record a message to yourself; it lands in your own list. */
+    fun offerSelfTest() {
+        val p = e.profile ?: return
+        _send.value = VoicemailSend(
+            Peer(p.deviceId, "${p.name} (تجربة)", p.code, p.department, p.deviceName, "127.0.0.1", System.currentTimeMillis(), true),
+            toSelf = true
+        )
+    }
+    private var selfRx: Rx? = null
+
     fun dismissOffer() { if (_send.value?.recording != true) _send.value = null }
 
     fun startRecording(): Boolean {
@@ -73,6 +83,16 @@ class VoicemailManager(private val e: CommEngine) {
         val peer = s.peer
         val id = UUID.randomUUID().toString()
         txId = id; txSeq = 0
+        if (s.toSelf) {
+            val r = Rx(id, peer, id.hashCode()).also { selfRx = it }
+            val cap = AudioCapture(e.context) { f -> synchronized(rx) { r.frames[txSeq++] = f.copyOf() } }
+            if (!cap.start()) { e.toast("لا توجد صلاحية للميكروفون"); return false }
+            e.tones.pttStart()
+            capture = cap
+            _send.value = s.copy(recording = true, startedAt = System.currentTimeMillis())
+            txLimit = e.scope.launch { delay(MAX_MS); stopAndSend() }
+            return true
+        }
         e.scope.launch { repeat(2) { e.sendTo(peer, MsgType.VM_START, callId = id); delay(80) } }
         val sink = e.audioSink(listOf(peer))
         val stream = id.hashCode()
@@ -96,6 +116,14 @@ class VoicemailManager(private val e: CommEngine) {
         txLimit?.cancel(); txLimit = null
         cap.stop()
         e.tones.pttEnd()
+        if (s.toSelf) {
+            _send.value = null
+            val r = selfRx; selfRx = null
+            val ok = r != null && synchronized(rx) { r.frames.size >= 25 }
+            if (r != null) synchronized(rx) { finish(r) }
+            e.toast(if (ok) "تم حفظ الرسالة التجريبية — هتلاقيها في الرسائل الصوتية" else "الرسالة قصيرة جداً — اضغط مع الاستمرار واتكلم")
+            return
+        }
         val sec = ((System.currentTimeMillis() - s.startedAt) / 1000).toInt()
         val id = txId
         e.scope.launch {
@@ -109,7 +137,8 @@ class VoicemailManager(private val e: CommEngine) {
     fun cancelRecording() {
         capture?.stop(); capture = null
         txLimit?.cancel(); txLimit = null
-        if (txId.isNotEmpty()) _send.value?.peer?.let { e.sendTo(it, MsgType.VM_END, callId = txId, text = "cancel") }
+        selfRx = null
+        if (txId.isNotEmpty() && _send.value?.toSelf != true) _send.value?.peer?.let { e.sendTo(it, MsgType.VM_END, callId = txId, text = "cancel") }
         _send.value = null
     }
 
