@@ -146,3 +146,16 @@ fun lastSeenText(online: Boolean, lastSeen: Long, now: Long): String {
         else -> "آخر ظهور ${formatTime(lastSeen)}"
     }
 }
+
+/** Real installed version, e.g. "1.3.12 (بناء 22)" — read from the APK, so it's always correct. */
+@Composable
+fun rememberAppVersion(): Pair<String, Long> {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember {
+        try {
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
+            (pi.versionName ?: "?") to code
+        } catch (_: Exception) { "?" to 0L }
+    }
+}

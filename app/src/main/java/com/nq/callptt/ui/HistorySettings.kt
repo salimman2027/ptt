@@ -275,10 +275,12 @@ fun SettingsTab(vm: MainViewModel) {
         }
         item {
             SettingsCard("حول التطبيق") {
-                InfoRow("الإصدار", "1.0.0")
+                val (verName, verCode) = rememberAppVersion()
+                InfoRow("الإصدار", verName)
+                InfoRow("رقم البناء", verCode.toString())
                 InfoRow("منفذ التحكم (UDP)", Ports.CONTROL.toString())
                 InfoRow("منفذ الصوت (UDP)", Ports.AUDIO.toString())
-                Text("يعمل بالكامل على شبكة Wi-Fi المحلية بدون إنترنت أو خوادم.", color = NQColors.Grey, fontSize = 12.sp)
+                Text("يعمل على شبكة Wi-Fi المحلية، وعبر سيرفر الإنترنت عند تفعيله.", color = NQColors.Grey, fontSize = 12.sp)
             }
         }
     }
