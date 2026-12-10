@@ -37,7 +37,11 @@ data class Voicemail(
 data class VmPlayback(val id: String, val paused: Boolean, val posMs: Int, val durMs: Int)
 
 /** Caller side: the person we tried is busy, so we can leave them a message. */
-data class VoicemailSend(val peer: Peer, val recording: Boolean = false, val startedAt: Long = 0, val toSelf: Boolean = false)
+data class VoicemailSend(
+    val peer: Peer, val recording: Boolean = false, val startedAt: Long = 0, val toSelf: Boolean = false,
+    /** What the other side said, e.g. "مشغول حالياً — هكلمك بعد شوية". */
+    val note: String? = null
+)
 
 /**
  * Voice messages ("سيب رسالة"): when someone calls you while you're on another call, they record a
@@ -65,7 +69,7 @@ class VoicemailManager(private val e: CommEngine) {
     private var txLimit: Job? = null
 
     /** Called when the person we called answered BUSY and supports voice messages. */
-    fun offer(peer: Peer) { _send.value = VoicemailSend(peer) }
+    fun offer(peer: Peer, note: String? = null) { _send.value = VoicemailSend(peer, note = note) }
 
     /** Test with nobody online: record a message to yourself; it lands in your own list. */
     fun offerSelfTest() {

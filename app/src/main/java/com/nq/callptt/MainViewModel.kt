@@ -95,6 +95,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun accept() = engine.calls.accept()
     fun reject() = engine.calls.reject()
+    fun declineBusy() = engine.calls.declineBusy()
     fun hangup() = engine.calls.hangup()
     fun toggleMute() = engine.calls.toggleMute()
     fun toggleSpeaker() = engine.calls.toggleSpeaker()

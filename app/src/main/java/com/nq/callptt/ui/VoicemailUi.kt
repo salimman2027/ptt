@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nq.callptt.MainViewModel
+import com.nq.callptt.comm.CallController
 import com.nq.callptt.comm.Voicemail
 import com.nq.callptt.comm.VmPlayback
 
@@ -63,7 +65,16 @@ fun VoicemailOfferDialog(vm: MainViewModel) {
 
     AlertDialog(
         onDismissRequest = { if (!s.recording) vm.vmDismiss() },
-        title = { Text(if (s.toSelf) "رسالة صوتية تجريبية" else "${s.peer.name} في مكالمة تانية", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                when {
+                    s.toSelf -> "رسالة صوتية تجريبية"
+                    s.note != null && s.note != CallController.UNAVAILABLE_TEXT -> "${s.peer.name}: ${s.note}"
+                    else -> "${s.peer.name} في مكالمة تانية"
+                },
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -158,6 +169,9 @@ fun LazyListScope.voicemailSection(list: List<Voicemail>, playback: VmPlayback?,
                             else "${formatDateTime(v.ts)} • ${formatDuration(v.durationSec.toLong())}",
                             color = if (pb?.paused == true) NQColors.Amber else NQColors.Grey, fontSize = 12.sp
                         )
+                    }
+                    if (!v.fromName.endsWith("(تجربة)") && v.fromDeviceId.isNotBlank()) {
+                        IconButton(onClick = { vm.callById(v.fromDeviceId) }) { Icon(Icons.Filled.Call, "اتصل به", tint = NQColors.Green) }
                     }
                     if (pb != null) IconButton(onClick = vm::vmStop) { Icon(Icons.Filled.Stop, "إيقاف", tint = NQColors.Grey) }
                     IconButton(onClick = { vm.vmDelete(v) }) { Icon(Icons.Filled.Delete, "حذف", tint = NQColors.Grey) }

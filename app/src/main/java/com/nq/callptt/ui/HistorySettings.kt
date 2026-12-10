@@ -1,5 +1,6 @@
 package com.nq.callptt.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -153,7 +154,13 @@ fun HistoryTab(vm: MainViewModel) {
 private fun HistoryRow(log: CallLogEntity, onCall: () -> Unit) {
     val ui = dirUi(log.direction)
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Tap anywhere on the entry to call that person back
+        Row(
+            Modifier.fillMaxWidth()
+                .then(if (log.peerDeviceId.isNotBlank()) Modifier.clickable(onClick = onCall) else Modifier)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(ui.icon, null, tint = ui.color)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {

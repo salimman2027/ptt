@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Voicemail
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -71,9 +72,17 @@ fun CallScreen(state: CallState, vm: MainViewModel) {
             Spacer(Modifier.weight(1f))
 
             when (state) {
-                is CallState.Incoming -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    CircleAction(Icons.Filled.CallEnd, "رفض", NQColors.Red, vm::reject)
-                    CircleAction(Icons.Filled.Call, "رد", NQColors.Green, vm::accept)
+                is CallState.Incoming -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        CircleAction(Icons.Filled.CallEnd, "رفض", NQColors.Red, vm::reject)
+                        CircleAction(Icons.Filled.Voicemail, "مشغول", NQColors.Amber, vm::declineBusy)
+                        CircleAction(Icons.Filled.Call, "رد", NQColors.Green, vm::accept)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "زرار الصوت الجانبي = مشغول (يسيبلك رسالة وهتكلمه بعدين)",
+                        color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp
+                    )
                 }
                 is CallState.Outgoing -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     CircleAction(Icons.Filled.CallEnd, "إنهاء", NQColors.Red, vm::hangup)

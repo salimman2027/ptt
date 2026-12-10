@@ -106,7 +106,7 @@ class CallController(private val e: CommEngine) {
                     val note = m.text?.takeIf { it.isNotBlank() }
                     if (busy && m.channel == VM_SUPPORTED) {
                         // They are on another call: offer to leave a voice message
-                        e.voicemail.offer(from)
+                        e.voicemail.offer(from, note)
                     } else if (busy && note != null) {
                         // Auto text from the other side ("غير متاح") — show it as a message, not just a toast.
                         Notifications.showAlert(e.context, cur.peer.name, note)
@@ -190,6 +190,24 @@ class CallController(private val e: CommEngine) {
         synchronized(lock) {
             val c = _state.value as? CallState.Incoming ?: return
             e.scope.launch { repeat(2) { e.sendTo(c.peer, MsgType.REJECT, callId = c.callId); delay(150) } }
+            finish(c.peer, CallDirection.REJECTED, c.startedAt, 0)
+        }
+    }
+
+    /**
+     * "مشغول" — decline the ringing call but let the caller leave a voice message (saved here),
+     * and tell them we'll call back. Triggered by the side volume key or the button on the call screen.
+     */
+    fun declineBusy() {
+        synchronized(lock) {
+            val c = _state.value as? CallState.Incoming ?: return
+            e.scope.launch {
+                repeat(2) {
+                    e.sendTo(c.peer, MsgType.BUSY, callId = c.callId, channel = VM_SUPPORTED, text = BUSY_LATER_TEXT)
+                    delay(150)
+                }
+            }
+            e.toast("تم إبلاغ ${c.peer.name}: $BUSY_LATER_TEXT")
             finish(c.peer, CallDirection.REJECTED, c.startedAt, 0)
         }
     }
@@ -293,6 +311,7 @@ class CallController(private val e: CommEngine) {
         const val MEDIA_TIMEOUT_MS = 15_000L
         const val UNAVAILABLE_TEXT = "غير متاح حالياً — في مكالمة أخرى"
         const val VM_SUPPORTED = "VM"
+        const val BUSY_LATER_TEXT = "مشغول حالياً — هكلمك بعد شوية"
     }
 }
 

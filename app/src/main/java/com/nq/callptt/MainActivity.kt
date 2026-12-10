@@ -42,6 +42,11 @@ class MainActivity : ComponentActivity() {
      */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
         if (isVolumeKey(keyCode)) {
+            // Ringing: side button = "busy, I'll call you back" + caller can leave a voice message
+            if (vm.callState.value is com.nq.callptt.comm.CallState.Incoming) {
+                if (event.repeatCount == 0) vm.declineBusy()
+                return true
+            }
             if (event.repeatCount > 0 && vm.voicemailPlayback.value != null) return true
             if (event.repeatCount == 0 && vm.vmToggleByKey()) return true
         }
