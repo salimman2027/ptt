@@ -251,6 +251,7 @@ class VoicemailManager(private val e: CommEngine) {
             player = mp
             _playback.value = VmPlayback(vm.id, paused = false, posMs = 0, durMs = mp.duration.coerceAtLeast(1))
             startTicker()
+            updateSession()
             if (!vm.heard) {
                 _list.value = _list.value.map { if (it.id == vm.id) it.copy(heard = true) else it }
                 save()
@@ -261,11 +262,51 @@ class VoicemailManager(private val e: CommEngine) {
         }
     }
 
+    /** Side volume key / headset button: pause if playing, continue if paused. */
+    fun toggle(): Boolean {
+        val st = _playback.value ?: return false
+        if (st.paused) resume() else pause()
+        return true
+    }
+
+    // Headset / Bluetooth play-pause button and lock-screen controls while a message is open
+    private var session: android.media.session.MediaSession? = null
+
+    private fun updateSession() {
+        val st = _playback.value
+        if (st == null) {
+            session?.let { it.isActive = false; it.release() }
+            session = null
+            return
+        }
+        val s = session ?: android.media.session.MediaSession(e.context, "nq-voicemail").also { ms ->
+            ms.setCallback(object : android.media.session.MediaSession.Callback() {
+                override fun onPlay() = resume()
+                override fun onPause() = pause()
+                override fun onStop() = stopPlayback()
+            })
+            session = ms
+        }
+        s.setPlaybackState(
+            android.media.session.PlaybackState.Builder()
+                .setActions(
+                    android.media.session.PlaybackState.ACTION_PLAY or android.media.session.PlaybackState.ACTION_PAUSE or
+                        android.media.session.PlaybackState.ACTION_PLAY_PAUSE or android.media.session.PlaybackState.ACTION_STOP
+                )
+                .setState(
+                    if (st.paused) android.media.session.PlaybackState.STATE_PAUSED else android.media.session.PlaybackState.STATE_PLAYING,
+                    st.posMs.toLong(), if (st.paused) 0f else 1f
+                ).build()
+        )
+        s.isActive = true
+    }
+
     fun pause() {
         val mp = player ?: return
         try { if (mp.isPlaying) mp.pause() } catch (_: Exception) {}
         _playback.value = _playback.value?.copy(paused = true, posMs = safePos(mp))
         ticker?.cancel()
+        updateSession()
     }
 
     fun resume() {
@@ -273,6 +314,7 @@ class VoicemailManager(private val e: CommEngine) {
         try { mp.start() } catch (_: Exception) { return }
         _playback.value = _playback.value?.copy(paused = false)
         startTicker()
+        updateSession()
     }
 
     /** Jump to [fraction] (0..1) of the message — works while playing or paused. */
@@ -302,6 +344,7 @@ class VoicemailManager(private val e: CommEngine) {
         try { player?.stop() } catch (_: Exception) {}
         player?.release(); player = null
         _playback.value = null
+        updateSession()
     }
 
     fun delete(vm: Voicemail) {

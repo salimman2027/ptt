@@ -128,6 +128,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun vmPlay(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.play(v)
     fun vmStop() = engine.voicemail.stopPlayback()
     fun vmPause() = engine.voicemail.pause()
+    /** Returns true if a voice message was open and the key was used to pause/continue it. */
+    fun vmToggleByKey(): Boolean = engine.voicemail.toggle()
     fun vmSeek(f: Float) = engine.voicemail.seek(f)
     fun vmDelete(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.delete(v)
 

@@ -36,6 +36,26 @@ class MainActivity : ComponentActivity() {
             if (vm.profile.value is ProfileLoad.Ready) vm.goOnline()
         }
 
+    /**
+     * Side volume buttons: while a voice message is open (playing or paused), a press pauses it
+     * or continues it instead of changing the volume. Otherwise they work normally.
+     */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (isVolumeKey(keyCode)) {
+            if (event.repeatCount > 0 && vm.voicemailPlayback.value != null) return true
+            if (event.repeatCount == 0 && vm.vmToggleByKey()) return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (isVolumeKey(keyCode) && vm.voicemailPlayback.value != null) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun isVolumeKey(k: Int) =
+        k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {

@@ -163,6 +163,7 @@ fun LazyListScope.voicemailSection(list: List<Voicemail>, playback: VmPlayback?,
                     IconButton(onClick = { vm.vmDelete(v) }) { Icon(Icons.Filled.Delete, "حذف", tint = NQColors.Grey) }
                 }
                 if (pb != null) {
+                    Text("زرار الصوت الجانبي: إيقاف مؤقت / تكملة", color = NQColors.Grey, fontSize = 11.sp)
                     Slider(
                         value = pb.posMs.toFloat() / pb.durMs,
                         onValueChange = { vm.vmSeek(it) },
