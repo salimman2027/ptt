@@ -157,6 +157,7 @@ class CallController(private val e: CommEngine) {
     }
 
     private fun onIncoming(peer: Peer, cid: String) {
+        e.voicemail.pause()   // a call is ringing: hold the voice message where it is
         e.ptt.stopAll()
         val started = now()
         _state.value = CallState.Incoming(peer, cid, started)

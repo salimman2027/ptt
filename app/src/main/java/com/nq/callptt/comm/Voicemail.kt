@@ -33,6 +33,9 @@ data class Voicemail(
     val heard: Boolean
 )
 
+/** What's playing right now: which message, paused or not, and where we are in it. */
+data class VmPlayback(val id: String, val paused: Boolean, val posMs: Int, val durMs: Int)
+
 /** Caller side: the person we tried is busy, so we can leave them a message. */
 data class VoicemailSend(val peer: Peer, val recording: Boolean = false, val startedAt: Long = 0, val toSelf: Boolean = false)
 
@@ -51,8 +54,8 @@ class VoicemailManager(private val e: CommEngine) {
     private val _send = MutableStateFlow<VoicemailSend?>(null)
     val send: StateFlow<VoicemailSend?> = _send.asStateFlow()
 
-    private val _playing = MutableStateFlow<String?>(null)
-    val playing: StateFlow<String?> = _playing.asStateFlow()
+    private val _playback = MutableStateFlow<VmPlayback?>(null)
+    val playback: StateFlow<VmPlayback?> = _playback.asStateFlow()
 
     // ------------------------------------------------------------------ sending
 
@@ -227,18 +230,27 @@ class VoicemailManager(private val e: CommEngine) {
     // ------------------------------------------------------------------ playback / list
 
     private var player: MediaPlayer? = null
+    private var ticker: Job? = null
 
+    /** Play from the start, or resume if this message is paused. */
     fun play(vm: Voicemail) {
+        val cur = _playback.value
+        if (cur != null && cur.id == vm.id && player != null) {
+            if (cur.paused) resume()
+            return
+        }
         stopPlayback()
         try {
-            player = MediaPlayer().apply {
+            val mp = MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                 setDataSource(vm.file)
                 setOnCompletionListener { stopPlayback() }
                 prepare(); start()
             }
-            _playing.value = vm.id
+            player = mp
+            _playback.value = VmPlayback(vm.id, paused = false, posMs = 0, durMs = mp.duration.coerceAtLeast(1))
+            startTicker()
             if (!vm.heard) {
                 _list.value = _list.value.map { if (it.id == vm.id) it.copy(heard = true) else it }
                 save()
@@ -249,14 +261,51 @@ class VoicemailManager(private val e: CommEngine) {
         }
     }
 
+    fun pause() {
+        val mp = player ?: return
+        try { if (mp.isPlaying) mp.pause() } catch (_: Exception) {}
+        _playback.value = _playback.value?.copy(paused = true, posMs = safePos(mp))
+        ticker?.cancel()
+    }
+
+    fun resume() {
+        val mp = player ?: return
+        try { mp.start() } catch (_: Exception) { return }
+        _playback.value = _playback.value?.copy(paused = false)
+        startTicker()
+    }
+
+    /** Jump to [fraction] (0..1) of the message — works while playing or paused. */
+    fun seek(fraction: Float) {
+        val mp = player ?: return
+        val st = _playback.value ?: return
+        val ms = (st.durMs * fraction.coerceIn(0f, 1f)).toInt()
+        try { mp.seekTo(ms) } catch (_: Exception) {}
+        _playback.value = st.copy(posMs = ms)
+    }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = e.scope.launch {
+            while (isActive) {
+                val mp = player ?: break
+                _playback.value = _playback.value?.copy(posMs = safePos(mp))
+                delay(200)
+            }
+        }
+    }
+
+    private fun safePos(mp: MediaPlayer) = try { mp.currentPosition } catch (_: Exception) { 0 }
+
     fun stopPlayback() {
+        ticker?.cancel(); ticker = null
         try { player?.stop() } catch (_: Exception) {}
         player?.release(); player = null
-        _playing.value = null
+        _playback.value = null
     }
 
     fun delete(vm: Voicemail) {
-        if (_playing.value == vm.id) stopPlayback()
+        if (_playback.value?.id == vm.id) stopPlayback()
         File(vm.file).delete()
         _list.value = _list.value.filterNot { it.id == vm.id }
         save()

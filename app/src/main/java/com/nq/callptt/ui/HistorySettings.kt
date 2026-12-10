@@ -90,7 +90,7 @@ private fun dirUi(d: String): DirUi = when (runCatching { CallDirection.valueOf(
 fun HistoryTab(vm: MainViewModel) {
     val logs by vm.history.collectAsStateWithLifecycle()
     val vms by vm.voicemails.collectAsStateWithLifecycle()
-    val playingVm by vm.voicemailPlaying.collectAsStateWithLifecycle()
+    val playingVm by vm.voicemailPlayback.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
     val unread = vms.count { !it.heard }
     var page by rememberSaveable { mutableIntStateOf(if (unread > 0) 1 else 0) }

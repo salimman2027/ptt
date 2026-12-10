@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Voicemail
@@ -27,6 +28,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nq.callptt.MainViewModel
 import com.nq.callptt.comm.Voicemail
+import com.nq.callptt.comm.VmPlayback
 
 /** Shown to the caller when the other person is on another call: hold to record a voice message. */
 @Composable
@@ -105,8 +109,8 @@ fun VoicemailOfferDialog(vm: MainViewModel) {
     )
 }
 
-/** "الرسائل الصوتية" block at the top of the History tab. */
-fun LazyListScope.voicemailSection(list: List<Voicemail>, playing: String?, vm: MainViewModel) {
+/** "الرسائل الصوتية" block: play / pause / resume, seek bar, delete. */
+fun LazyListScope.voicemailSection(list: List<Voicemail>, playback: VmPlayback?, vm: MainViewModel) {
     if (list.isEmpty()) return
     item {
         val unread = list.count { !it.heard }
@@ -121,30 +125,51 @@ fun LazyListScope.voicemailSection(list: List<Voicemail>, playing: String?, vm: 
         }
     }
     items(list, key = { "vm_" + it.id }) { v ->
-        val isPlaying = playing == v.id
+        val pb = playback?.takeIf { it.id == v.id }
+        val isPlaying = pb != null && !pb.paused
         Card(
             colors = CardDefaults.cardColors(containerColor = if (v.heard) Color.White else NQColors.LightTeal),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(if (isPlaying) NQColors.Amber else NQColors.Teal),
-                    contentAlignment = Alignment.Center
-                ) {
-                    IconButton(onClick = { if (isPlaying) vm.vmStop() else vm.vmPlay(v) }) {
-                        Icon(if (isPlaying) Icons.Filled.Stop else Icons.Filled.PlayArrow, "تشغيل", tint = Color.White)
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp).fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Play ▶ / Pause ⏸ — pausing keeps the position, tapping again continues from there
+                    Box(
+                        Modifier.size(42.dp).clip(CircleShape).background(if (isPlaying) NQColors.Amber else NQColors.Teal),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IconButton(onClick = { if (isPlaying) vm.vmPause() else vm.vmPlay(v) }) {
+                            Icon(
+                                if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                if (isPlaying) "إيقاف مؤقت" else "تشغيل", tint = Color.White
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Voicemail, null, tint = NQColors.Teal, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(v.fromName.ifBlank { "—" }, fontWeight = if (v.heard) FontWeight.SemiBold else FontWeight.Bold, color = NQColors.TextDark)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Voicemail, null, tint = NQColors.Teal, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(v.fromName.ifBlank { "—" }, fontWeight = if (v.heard) FontWeight.SemiBold else FontWeight.Bold, color = NQColors.TextDark)
+                        }
+                        Text(
+                            if (pb != null) "${formatDuration(pb.posMs / 1000L)} / ${formatDuration(pb.durMs / 1000L)}" +
+                                (if (pb.paused) " • متوقفة مؤقتاً" else "")
+                            else "${formatDateTime(v.ts)} • ${formatDuration(v.durationSec.toLong())}",
+                            color = if (pb?.paused == true) NQColors.Amber else NQColors.Grey, fontSize = 12.sp
+                        )
                     }
-                    Text("${formatDateTime(v.ts)} • ${formatDuration(v.durationSec.toLong())}", color = NQColors.Grey, fontSize = 12.sp)
+                    if (pb != null) IconButton(onClick = vm::vmStop) { Icon(Icons.Filled.Stop, "إيقاف", tint = NQColors.Grey) }
+                    IconButton(onClick = { vm.vmDelete(v) }) { Icon(Icons.Filled.Delete, "حذف", tint = NQColors.Grey) }
                 }
-                IconButton(onClick = { vm.vmDelete(v) }) { Icon(Icons.Filled.Delete, "حذف", tint = NQColors.Grey) }
+                if (pb != null) {
+                    Slider(
+                        value = pb.posMs.toFloat() / pb.durMs,
+                        onValueChange = { vm.vmSeek(it) },
+                        colors = SliderDefaults.colors(thumbColor = NQColors.Teal, activeTrackColor = NQColors.Teal),
+                        modifier = Modifier.fillMaxWidth().height(28.dp)
+                    )
+                }
             }
         }
     }

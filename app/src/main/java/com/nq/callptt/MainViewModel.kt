@@ -119,7 +119,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---- voice messages
     val voicemails: StateFlow<List<com.nq.callptt.comm.Voicemail>> = engine.voicemail.list
     val voicemailSend: StateFlow<com.nq.callptt.comm.VoicemailSend?> = engine.voicemail.send
-    val voicemailPlaying: StateFlow<String?> = engine.voicemail.playing
+    val voicemailPlayback: StateFlow<com.nq.callptt.comm.VmPlayback?> = engine.voicemail.playback
     fun vmRecordStart(): Boolean = engine.voicemail.startRecording()
     fun vmRecordStop() = engine.voicemail.stopAndSend()
     fun vmDismiss() = engine.voicemail.dismissOffer()
@@ -127,6 +127,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun vmCancel() = engine.voicemail.cancelRecording()
     fun vmPlay(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.play(v)
     fun vmStop() = engine.voicemail.stopPlayback()
+    fun vmPause() = engine.voicemail.pause()
+    fun vmSeek(f: Float) = engine.voicemail.seek(f)
     fun vmDelete(v: com.nq.callptt.comm.Voicemail) = engine.voicemail.delete(v)
 
     // ---- self test (works with nobody else online)
